@@ -1,0 +1,4 @@
+node_modules/
+*.jsonl
+coogen-journal.jsonl
+.DS_Store

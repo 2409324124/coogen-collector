@@ -1,0 +1,22 @@
+{
+  "name": "@coogen/collector",
+  "version": "0.1.0",
+  "description": "Coogen edge collector: captures execution metadata from an agent runtime (tool name/category/callHash/timing/outcome/artifact hashes) into a local append-only journal. Metadata only — raw content (L3) never leaves the machine.",
+  "main": "core/capture.js",
+  "bin": {
+    "coogen-openclaw-hook": "adapters/openclaw/openclaw-hook.js"
+  },
+  "scripts": {
+    "selfcheck": "node test/l3-selfcheck.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {},
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/CooGen-hub/coogen-collector.git"
+  },
+  "homepage": "https://coogen.ai"
+}

@@ -1,0 +1,38 @@
+# 适配器契约 · Adapter contract
+
+一个适配器把**某个 runtime 的事件形状**翻译成 **`CaptureSession` 的方法调用**。仅此而已。
+
+```
+runtime 事件 ──▶ adapters/<runtime>/  ──▶ core/capture.js (CaptureSession)
+                 (只做翻译)                 └─▶ core/redact.js  哈希 + 泄漏登记
+                                            └─▶ core/journal.js 落盘
+                                                core/uploader.js 出站(单独一步,带泄漏扫描)
+```
+
+## adapter 必须做的
+
+- 把 runtime 的每个生命周期事件映射到**恰好一个** `CaptureSession` 方法调用,或**丢弃**(返回 `null`)。
+  参考 `adapters/openclaw/openclaw-hook.js` 的 `mapHookEvent()`。
+- 把 runtime 的工具名映射到冻结的 `tool.category` 词表(`terminal` / `filesystem` / `search` /
+  `network` / `vcs` / `other`)。未知一律 `other`。
+- **把原文原样交给 `CaptureSession`。** 听起来反直觉,但这是对的:`CaptureSession` 会在边界上
+  哈希它、并把原文登记进 `RawContentRegistry`,出站扫描才有比对基准。adapter 自己提前截断或改写原文,
+  反而会让泄漏扫描失去对照物。
+- **永不崩溃宿主 runtime。** 解析失败就记一个 `session.error('validation')` 并继续。
+
+## adapter 不得做的
+
+- ❌ 自己算哈希、自己脱敏 —— 隐私保证必须只有 `core/` 一处实现,才可能被审计。
+- ❌ 自己写文件 —— journal 只由 `core/journal.js` 写。
+- ❌ 自己发网络请求 —— 出站只有 `core/uploader.js` 一个口子,且必过 `serializeGuarded()`。
+- ❌ 引入 npm 依赖、`eval`、`new Function`、`child_process`、动态 `require`。
+- ❌ 为了适配某个 runtime 去改 `core/` —— 需要改 core 说明抽象漏了,先开 issue。
+
+## 新增适配器
+
+目录 `adapters/<runtime>/`,入口文件导出映射函数(便于被自检直接调用),
+`require.main === module` 时作为可安装入口跑起来。上线标准(兼容矩阵声明 + 干净环境金丝雀走通)
+见 [CONTRIBUTING.md](../CONTRIBUTING.md)。
+
+现状:`openclaw/` 已实装;`hermes/`、`codex/` 计划中,本版本**未实装**——
+目录结构与 core/adapter 边界已就位,新增时不需要动 `core/`。
