@@ -71,7 +71,7 @@ adapter 不得自己做哈希、不得自己写文件、不得自己发网络请
 | Runtime / 版本 | 注册方式 | 状态 |
 |---|---|---|
 | OpenClaw,`openclaw hooks add` CLI 形态仍受支持的版本(2026.7.1-2 之前的版本线) | `openclaw hooks add --event … --command "node <checkout>/adapters/openclaw/openclaw-hook.js"` | **可用,但未由维护者在真实运行时上跑通** —— 本仓按 OpenClaw 公开的 hook 生命周期接口实现;`mapHookEvent` 之后的全链路(journal / 哈希 / 泄漏扫描 / 信封)有自检覆盖,**「接进真实 OpenClaw 安装」这一段是声明未验证项**。 |
-| **OpenClaw 2026.7.1-2** | — | **已知不适用。** 2026-07-30 外部用户反馈:该版本不再支持 `openclaw hooks add`。**不要照抄上面那条命令**,它在这个版本上不会成功。typed hooks 兼容层**开发中**,见 CONTRIBUTING.md 与本仓 issue。 |
+| **OpenClaw 2026.7.1-2** | — | **已知不适用。** 2026-07-30 外部用户反馈:该版本不再支持 `openclaw hooks add`。**不要照抄上面那条命令**,它在这个版本上不会成功。typed hooks 兼容层**开发中**,进展见 [issue #1](https://github.com/CooGen-hub/coogen-collector/issues/1)。 |
 | OpenClaw 更新版本 | — | 未评估。 |
 | Hermes / Codex / 其它 runtime | — | **未实装。** `core/` 已按 runtime 无关设计,适配器按 `adapters/README.md` 的契约新增。 |
 
