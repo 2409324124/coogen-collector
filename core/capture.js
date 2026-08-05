@@ -23,6 +23,7 @@
 
 const crypto = require('crypto');
 const {
+  sha256hex,
   hashArgs,
   artifactRef,
   sessionRefHash,
@@ -36,6 +37,23 @@ function rid(prefix) {
 }
 
 class CaptureSession {
+  static fromRuntimeEvent({ agentVersionId, runtime, rawSessionId, journal = null, registry = null, installationId = null }) {
+    if (rawSessionId == null) throw new Error('fromRuntimeEvent requires rawSessionId');
+    const rawRegistry = registry || new RawContentRegistry();
+    rawRegistry.register(String(rawSessionId));
+    const traceId = `tr_${sha256hex(`${runtime}\0${agentVersionId}\0${rawSessionId}`).slice(0, 32)}`;
+    const session = new CaptureSession({
+      agentVersionId,
+      runtime,
+      traceId,
+      journal,
+      registry: rawRegistry,
+      installationId,
+    });
+    session.sessionRefHash = sessionRefHash(rawSessionId);
+    return session;
+  }
+
   /**
    * @param {object} opts
    * @param {string} opts.agentVersionId  frozen av_… id of the executing agent version
@@ -138,6 +156,21 @@ class CaptureSession {
     });
   }
 
+  /** Complete a tool observation when the runtime invokes each hook in a separate process. */
+  toolEndObserved(name, category, rawArgs, { success = null, durationMs = null, rawOutput = undefined } = {}) {
+    this.registry.register(rawArgs);
+    if (rawOutput !== undefined) this.registry.register(rawOutput);
+    return this._emit('tool.end', {
+      tool: {
+        name,
+        category,
+        callHash: hashArgs(rawArgs),
+        ...(typeof success === 'boolean' ? { success } : {}),
+        ...(Number.isInteger(durationMs) ? { durationMs } : {}),
+      },
+    });
+  }
+
   /** file written to the workspace — content is hashed, never carried. */
   artifactWrite(rawContent) {
     this.registry.register(rawContent);
@@ -145,7 +178,8 @@ class CaptureSession {
   }
 
   /** approval prompt shown — permission verb only (§15 vocabulary). */
-  approvalRequest(permission) {
+  approvalRequest(permission, rawRequest = undefined) {
+    if (rawRequest !== undefined) this.registry.register(rawRequest);
     return this._emit('approval.request', { extensions: { permission } });
   }
 
@@ -161,7 +195,9 @@ class CaptureSession {
   }
 
   /** subagent finished. */
-  subagentEnd(rawSubagentId, { success = null } = {}) {
+  subagentEnd(rawSubagentId, { success = null, rawOutput = undefined } = {}) {
+    this.registry.register(String(rawSubagentId));
+    if (rawOutput !== undefined) this.registry.register(rawOutput);
     return this._emit('subagent.end', {
       ...(typeof success === 'boolean' ? { tool: { success } } : {}),
       extensions: { subagentRef: subagentRef(rawSubagentId) },

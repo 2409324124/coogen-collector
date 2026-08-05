@@ -18,7 +18,7 @@ runtime 事件 ──▶ adapters/<runtime>/  ──▶ core/capture.js (Capture
 - **把原文原样交给 `CaptureSession`。** 听起来反直觉,但这是对的:`CaptureSession` 会在边界上
   哈希它、并把原文登记进 `RawContentRegistry`,出站扫描才有比对基准。adapter 自己提前截断或改写原文,
   反而会让泄漏扫描失去对照物。
-- **永不崩溃宿主 runtime。** 解析失败就记一个 `session.error('validation')` 并继续。
+- **永不崩溃宿主 runtime。** 能安全关联 session 时可记 `session.error('validation')`;否则输出不含原文的固定诊断并以 0 退出。
 
 ## adapter 不得做的
 
@@ -26,7 +26,8 @@ runtime 事件 ──▶ adapters/<runtime>/  ──▶ core/capture.js (Capture
 - ❌ 自己写文件 —— journal 只由 `core/journal.js` 写。
 - ❌ 自己发网络请求 —— 出站只有 `core/uploader.js` 一个口子,且必过 `serializeGuarded()`。
 - ❌ 引入 npm 依赖、`eval`、`new Function`、`child_process`、动态 `require`。
-- ❌ 为了适配某个 runtime 去改 `core/` —— 需要改 core 说明抽象漏了,先开 issue。
+- ❌ 在 adapter 内绕开 `core/` 补能力。若现有公共接口不能表达 runtime 的执行模型,先开 issue,
+  再用测试覆盖的最小 core 公共接口扩展解决。
 
 ## 新增适配器
 
@@ -34,5 +35,6 @@ runtime 事件 ──▶ adapters/<runtime>/  ──▶ core/capture.js (Capture
 `require.main === module` 时作为可安装入口跑起来。上线标准(兼容矩阵声明 + 干净环境金丝雀走通)
 见 [CONTRIBUTING.md](../CONTRIBUTING.md)。
 
-现状:`openclaw/` 已实装;`hermes/`、`codex/` 计划中,本版本**未实装**——
-目录结构与 core/adapter 边界已就位,新增时不需要动 `core/`。
+现状:`openclaw/` 与 `codex/` 已实装;`hermes/` 未实装。Codex command hook 每个事件会启动独立进程,
+因此使用 `CaptureSession.fromRuntimeEvent()` 恢复稳定 trace,并用 `toolEndObserved()` 在没有内存 handle 时
+生成完整 `tool.end`;哈希和 journal 仍全部由 `core/` 负责。
