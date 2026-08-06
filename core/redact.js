@@ -8,10 +8,11 @@
  * NormalizedTraceEvent posture (packages/coogen-schema/docs/openclaw-event-map.md):
  * only tool name/category/callHash/timing/artifact hashes travel.
  *
- * RawContentRegistry is the L3 zero-upload INSTRUMENT: it remembers (locally,
- * in memory only) every raw string the hooks were shown, so the uploader can
- * full-text-scan each outbound payload and PROVE none of it leaks. The
- * registry itself never serializes and never leaves the process.
+ * RawContentRegistry is the in-process L3 zero-upload instrument: it remembers
+ * raw strings seen by this process so a same-process uploader can scan its
+ * payload. Command-hook runtimes may use one process per event, so an
+ * independent uploader also applies the strict persisted L0 schema validator;
+ * raw values are never persisted just to extend this registry across processes.
  */
 
 const crypto = require('crypto');

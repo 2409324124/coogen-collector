@@ -9,9 +9,9 @@
  * session_id; this adapter only maps event fields to CaptureSession calls.
  * It never uploads, writes outside DurableJournal, or returns raw content.
  *
- * Verified on Codex CLI 0.146.0, Linux, with project-local hooks. The first
- * compatibility claim is deliberately limited to one root session executing
- * hooks sequentially; concurrent journal writers are not yet claimed.
+ * Verified on Codex CLI 0.146.0, Linux, with project-local hooks. The runtime
+ * canary covers one root session; a separate multi-process stress test covers
+ * concurrent journal writers.
  */
 
 const path = require('path');

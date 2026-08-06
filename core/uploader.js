@@ -11,17 +11,32 @@
  *   - ACK handling: the Bridge's { highestContiguousSeq, gaps } ack is recorded
  *     into the journal watermark.
  *
- * L3 ZERO-UPLOAD GATE (the hard one): before ANY payload leaves the process it
- * is serialized and full-text-scanned against the RawContentRegistry — every
- * raw string the hooks ever saw. A single hit throws LeakError and ABORTS the
- * upload. This is a belt on top of the structural guarantees (capture only
- * builds hashes; the envelope schema has no L3 content level).
+ * L3 ZERO-UPLOAD GATES: before network I/O, a same-process RawContentRegistry
+ * scan runs first, then every envelope is validated against the strict frozen
+ * L0 metadata shape. The structural gate remains effective when capture and
+ * upload run in separate processes without persisting raw content.
  */
 
 const { LeakError } = require('./redact');
+const { assertMetadataOnlyEnvelope } = require('./validate');
 
 const PLUGIN_NAME = 'coogen-openclaw-plugin';
+const CODEX_ADAPTER_NAME = 'coogen-codex-hook';
 const PLUGIN_VERSION = '0.1.0';
+
+function adapterNameFor(runtime) {
+  if (runtime === 'codex') return CODEX_ADAPTER_NAME;
+  if (runtime === 'openclaw') return PLUGIN_NAME;
+  const error = new Error('runtime has no registered adapter identity');
+  error.code = 'unsupported_runtime';
+  throw error;
+}
+
+function episodeUrlFor(baseUrl) {
+  return baseUrl.endsWith('/api/v1')
+    ? `${baseUrl}/bridge/episodes`
+    : `${baseUrl}/api/v1/bridge/episodes`;
+}
 
 class BridgeUploader {
   /**
@@ -53,7 +68,7 @@ class BridgeUploader {
       agentVersionId: session.agentVersionId,
       ...(session.sessionRefHash ? { sessionRefHash: session.sessionRefHash } : {}),
       source: {
-        adapter: PLUGIN_NAME,
+        adapter: adapterNameFor(session.runtime),
         adapterVersion: PLUGIN_VERSION,
         runtime: session.runtime,
       },
@@ -67,13 +82,14 @@ class BridgeUploader {
   }
 
   /**
-   * serializeGuarded(envelope) — JSON-serialize and PROVE no raw content is
-   * present (full-text scan against everything the hooks observed).
-   * @throws {LeakError}
+   * serializeGuarded(envelope) — JSON-serialize, scan process-local raw
+   * content, then enforce the persisted metadata-only shape.
+   * @throws {LeakError|import('./validate').MetadataValidationError}
    */
   serializeGuarded(envelope) {
     const serialized = JSON.stringify(envelope);
     this.registry.assertClean(serialized);
+    assertMetadataOnlyEnvelope(envelope);
     return serialized;
   }
 
@@ -87,13 +103,15 @@ class BridgeUploader {
     const envelope = this.buildEnvelope({ session, events, final });
     const serialized = this.serializeGuarded(envelope);
 
-    const res = await this.fetch(`${this.baseUrl}/api/v1/bridge/episodes`, {
+    const res = await this.fetch(episodeUrlFor(this.baseUrl), {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-api-key': this.apiKey },
       body: serialized,
     });
     const body = await res.json().catch(() => ({}));
-    if (body && body.ack) session.journal.recordAck(body.ack);
+    if (res.status >= 200 && res.status < 300 && body && body.ack) {
+      session.journal.recordAck(body.ack);
+    }
     return { status: res.status, body, envelope };
   }
 }

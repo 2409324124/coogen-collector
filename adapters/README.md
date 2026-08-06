@@ -16,8 +16,8 @@ runtime 事件 ──▶ adapters/<runtime>/  ──▶ core/capture.js (Capture
 - 把 runtime 的工具名映射到冻结的 `tool.category` 词表(`terminal` / `filesystem` / `search` /
   `network` / `vcs` / `other`)。未知一律 `other`。
 - **把原文原样交给 `CaptureSession`。** 听起来反直觉,但这是对的:`CaptureSession` 会在边界上
-  哈希它、并把原文登记进 `RawContentRegistry`,出站扫描才有比对基准。adapter 自己提前截断或改写原文,
-  反而会让泄漏扫描失去对照物。
+  哈希它、并把原文登记进进程内 `RawContentRegistry`;adapter 自己提前截断或改写原文,
+  反而会让同进程泄漏扫描失去对照物。独立 uploader 另对持久化事件执行冻结 L0 字段校验。
 - **永不崩溃宿主 runtime。** 能安全关联 session 时可记 `session.error('validation')`;否则输出不含原文的固定诊断并以 0 退出。
 
 ## adapter 不得做的

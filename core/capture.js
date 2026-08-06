@@ -16,9 +16,10 @@
  *   subagent id   -> extensions.subagentRef (hash)
  *   prompts/model -> model.start/model.end carry NO text at all
  *
- * Raw values are additionally registered in a local RawContentRegistry so the
- * uploader can PROVE (full-text scan) that no raw byte sequence appears in any
- * outbound payload. The registry never serializes and never uploads.
+ * Raw values are additionally registered in a process-local RawContentRegistry
+ * for same-process outbound scans. Independent uploaders revalidate the frozen
+ * metadata-only event structure because raw values are deliberately not
+ * persisted across hook processes.
  */
 
 const crypto = require('crypto');
@@ -84,7 +85,6 @@ class CaptureSession {
       schemaVersion: '1.0',
       traceId: this.traceId,
       eventId: rid('trev'),
-      seq: this.journal.nextSeq(),
       timestamp: new Date().toISOString(),
       runtime: this.runtime,
       agentVersionId: this.agentVersionId,
@@ -94,8 +94,7 @@ class CaptureSession {
       ...(this.sessionRefHash ? { sessionRefHash: this.sessionRefHash } : {}),
       ...fields,
     };
-    this.journal.append(event);
-    return event;
+    return this.journal.appendSequenced(event);
   }
 
   /** session opened — the raw session id is hashed, never kept. */

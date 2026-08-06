@@ -5,7 +5,8 @@
   "main": "core/capture.js",
   "bin": {
     "coogen-openclaw-hook": "adapters/openclaw/openclaw-hook.js",
-    "coogen-codex-hook": "adapters/codex/codex-hook.js"
+    "coogen-codex-hook": "adapters/codex/codex-hook.js",
+    "coogen-upload": "bin/coogen-upload.js"
   },
   "scripts": {
     "test": "node --test",
