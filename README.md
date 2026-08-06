@@ -29,8 +29,9 @@ reason: **code that runs inside your machine must be code you can read yourself.
 
 - **出站请求只有一个**:`POST <baseUrl>/api/v1/bridge/episodes`(`core/uploader.js`)。`baseUrl` 与 `apiKey`
   由调用方注入,仓库里没有硬编码端点、没有硬编码密钥。
-- **持久文件范围固定**:`$COOGEN_JOURNAL` 的 JSONL 事件文件,以及相邻的 `<journal>.ack.json` 上传水位;
-  并发写入期间会短暂创建 `<journal>.lock/`,正常退出即删除。
+- **文件范围固定**:`$COOGEN_JOURNAL` 的 JSONL 事件文件,以及相邻的 `<journal>.ack.json` 上传水位;
+  并发临界区和 ack 原子替换期间会短暂创建 `<journal>.lock/` 与
+  `<journal>.ack.json.<pid>.tmp`,正常完成即删除。
 - **运行时代码没有 `eval`、没有 `new Function`、没有 `child_process`**,没有任何动态执行。
 - **`RawContentRegistry` 只活在单个进程内**,自己从不序列化、从不上传;跨进程安全由冻结 L0 结构校验补足。
 - hook 只**写 journal**,永不自动联网;上传必须显式运行 `coogen-upload`,你可以永久只留本地不上报。

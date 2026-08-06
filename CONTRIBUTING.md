@@ -18,8 +18,9 @@
       当前全仓只有一个出站请求(`core/uploader.js` 的 `POST <baseUrl>/api/v1/bridge/episodes`);
       新增任何一个都要在 PR 里显式说明理由。
 - [ ] **文件读写范围**:这个 PR 读/写哪些路径?当前运行时范围是 `$COOGEN_JOURNAL`、相邻的
-      `<journal>.ack.json`,以及并发临界区期间短暂存在的 `<journal>.lock/`。新增任何读写
-      (包括读配置文件、读环境目录、写日志)都要显式说明。
+      `<journal>.ack.json`,以及临界区/原子替换期间短暂存在的 `<journal>.lock/` 和
+      `<journal>.ack.json.<pid>.tmp`。新增任何读写(包括读配置文件、读环境目录、写日志)
+      都要显式说明。
 - [ ] **禁 `eval` 与动态执行**:运行时代码不得引入 `eval`、`new Function`、`vm`、`child_process`、
       动态 `require`、从网络或文件加载后执行的代码。测试可仅为复现真实 hook 进程边界而启动固定本地入口。
 - [ ] **保持零依赖**:不得引入任何 npm 依赖。只用 Node 内置模块(`crypto` / `fs` / `path`)。
